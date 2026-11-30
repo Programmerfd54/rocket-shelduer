@@ -117,7 +117,7 @@ describe('тексты публикаций', () => {
     { username: 'oleg', score: 5 },
   ]);
 
-  it('еженедельный пост: медали, итог и напоминание', () => {
+  it('еженедельный пост: места, итог и напоминание', () => {
     const text = formatWeeklyPost({
       entries,
       totalMessages: 247,
@@ -127,8 +127,8 @@ describe('тексты публикаций', () => {
       topN: 3,
       mention: false,
     });
-    expect(text).toContain('🥇 *anna* — 23');
-    expect(text).toContain('🥉 *maria* — 17');
+    expect(text).toContain('*anna* — 1 место');
+    expect(text).toContain('*maria* — 3 место');
     expect(text).not.toContain('oleg');
     expect(text).toContain('*247* сообщений');
     expect(text).toContain('14 сентября — 20 сентября');
@@ -143,8 +143,7 @@ describe('тексты публикаций', () => {
     expect(text).toContain('Итоги месяца: сентябрь 2026');
     expect(text).toContain('Победители месяца — @anna и @ivan!');
     expect(text).toContain('*87* сообщений с реакцией');
-    expect(text).toContain('🥇 *anna*, *ivan* — 87');
-    expect(text).not.toMatch(/[🥈🥉]/u);
+    expect(text).toContain('*anna*, *ivan* — 1 место\nНет участников — 2 место\nНет участников — 3 место');
   });
 
   it('топ-3 включает всех с одинаковым счётом и выводит одну строку на место', () => {
@@ -164,8 +163,8 @@ describe('тексты публикаций', () => {
     });
     const monthly = { ...options, period: '2026-11' };
     for (const text of [weekly, formatMonthlyPost(monthly), formatMonthlyPost({ ...monthly, interim: true })]) {
-      expect(text.split('\n').filter((line) => /^[🥇🥈🥉]/u.test(line))).toEqual([
-        '🥇 @first — 21', '🥈 @a, @b, @c — 20', '🥉 @d, @e — 18',
+      expect(text.split('\n').filter((line) => line.endsWith(' место'))).toEqual([
+        '@first — 1 место', '@a, @b, @c — 2 место', '@d, @e — 3 место',
       ]);
       expect(text).not.toContain('@fourth');
     }
@@ -174,7 +173,8 @@ describe('тексты публикаций', () => {
   it('промежуточный рейтинг не объявляет победителя', () => {
     const text = formatMonthlyPost({ period: '2026-09', entries, topN: 10, mention: true, interim: true, totalMessages: 21 });
     expect(text).toContain('промежуточные итоги');
-    expect(text).toContain('🥇 @anna — 23');
+    expect(text).toContain('@anna — 1 место');
+    expect(text).toContain('@oleg — 4 место');
     expect(text).not.toContain('Победител');
     expect(text).toContain('*21* сообщение');
   });

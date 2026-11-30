@@ -168,20 +168,20 @@ export function periodLabel(period: string): string {
 
 // ── Тексты публикаций (Markdown Rocket.Chat) ──
 
-const MEDALS = ['🥇', '🥈', '🥉'];
-
 function who(username: string, mention: boolean) {
   return mention ? `@${username}` : `*${username}*`;
 }
 
 function formatTop(entries: RankedEntry[], topN: number, mention: boolean): string {
-  return [...groupTopPlaces(entries, topN).values()]
-    .map(({ place, score, usernames }) => {
-      const label = MEDALS[place - 1] ?? `${place}.`;
-      const names = usernames.map((username) => who(username, mention)).join(', ');
-      return `${label} ${names} — ${score}`;
-    })
-    .join('\n');
+  const groups = groupTopPlaces(entries, topN);
+  const lastPlace = Math.max(Math.min(3, topN), groups.size);
+  const lines: string[] = [];
+  for (let place = 1; place <= lastPlace; place++) {
+    const group = groups.get(place);
+    const names = group ? group.usernames.map((username) => who(username, mention)).join(', ') : 'Нет участников';
+    lines.push(`${names} — ${place} место`);
+  }
+  return lines.join('\n');
 }
 
 function messagesWord(n: number): string {

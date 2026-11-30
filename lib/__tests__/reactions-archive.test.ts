@@ -20,5 +20,5 @@ it('открывает и публикует закрытый месяц с но
   expect(board.entries.map((e) => e.place)).toEqual([1, 1, 2, 3]);
   expect(board.totals).toEqual({ participants: 4, messages: 25, points: 81 });
   const post = await buildMonthlyPost('workspace', settings, '2026-10');
-  expect(post).toContain('🥇 @anna, @ivan — 21\n🥈 @maria — 20\n🥉 @oleg — 19');
+  expect(post).toContain('@anna, @ivan — 1 место\n@maria — 2 место\n@oleg — 3 место');
 });
