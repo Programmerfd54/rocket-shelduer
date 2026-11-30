@@ -810,9 +810,12 @@ export function SpaceSettingsTab({ workspaceId, workspaceUrl, channels, onChanne
       </>
       )}
 
-      {isStaffWorkspace && (
+      {hideFullSpaceSettings && (
         <div className="rounded-lg border bg-card p-3 sm:p-4">
-          <R2D2TabPanel workspaceId={workspaceId} variant="embedded" />
+          <Tabs defaultValue="r2d2">
+            <TabsList><TabsTrigger value="r2d2">R2D2</TabsTrigger></TabsList>
+            <TabsContent value="r2d2"><R2D2TabPanel workspaceId={workspaceId} variant="embedded" /></TabsContent>
+          </Tabs>
         </div>
       )}
 

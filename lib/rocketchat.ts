@@ -961,6 +961,34 @@ interface RocketChatLoginResponse {
       }
     }
 
+    async listRoomMembers(authToken: string, userId: string, roomId: string, roomType: 'c' | 'p') {
+      const members = new Map<string, { _id: string; username?: string; name?: string }>();
+      let offset = 0;
+      for (let page = 0; page < 100; page++) {
+        const query = new URLSearchParams({ roomId, count: '100', offset: String(offset), sort: '{"username":1}' });
+        const response = await fetch(`${this.baseUrl}/api/v1/${roomType === 'p' ? 'groups' : 'channels'}.members?${query}`, {
+          headers: { 'X-Auth-Token': authToken, 'X-User-Id': userId },
+          signal: AbortSignal.timeout(RC_FETCH_TIMEOUT_MS),
+        });
+        const data = await response.json();
+        if (!response.ok || data.success !== true || !Array.isArray(data.members) || !Number.isInteger(data.total)) {
+          throw new Error('Не удалось получить полный список участников канала');
+        }
+        const previousSize = members.size;
+        for (const member of data.members) {
+          if (typeof member._id !== 'string') throw new Error('Некорректный список участников');
+          members.set(member._id, { _id: member._id, username: member.username, name: member.name });
+        }
+        offset += data.members.length;
+        if (offset >= data.total) {
+          if (members.size !== data.total) throw new Error('Состав изменился. Загрузите участников снова');
+          return [...members.values()];
+        }
+        if (members.size === previousSize) throw new Error('Неполная загрузка участников');
+      }
+      throw new Error('Слишком большой канал: более 10000 участников');
+    }
+
     async kickFromRoom(
       authToken: string,
       userId: string,

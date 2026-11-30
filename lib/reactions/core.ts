@@ -83,20 +83,32 @@ export function looksLikeBotUsername(username: string): boolean {
   return u === 'rocket.cat' || /(^|[._-])bot$/.test(u);
 }
 
-/** Места с учётом ничьих: 87, 87, 74 → 1, 1, 3. Внутри места — по алфавиту. */
+/** Каждому разному счёту соответствует следующее место: 87, 87, 74 → 1, 1, 2. */
 export function rankEntries(entries: ScoreEntry[]): RankedEntry[] {
   const sorted = [...entries]
     .filter((e) => e.score > 0)
     .sort((a, b) => b.score - a.score || a.username.localeCompare(b.username));
   let place = 0;
   let prevScore = -1;
-  return sorted.map((e, i) => {
+  return sorted.map((e) => {
     if (e.score !== prevScore) {
-      place = i + 1;
+      place++;
       prevScore = e.score;
     }
     return { ...e, place };
   });
+}
+
+/** Группы для публикации и пьедестала в порядке рейтинга, включая всех участников последнего места. */
+export function groupTopPlaces(entries: RankedEntry[], topN: number) {
+  const groups = new Map<number, { place: number; score: number; usernames: string[] }>();
+  for (const { place, score, username } of entries) {
+    if (place > topN) break;
+    const group = groups.get(place);
+    if (group) group.usernames.push(username);
+    else groups.set(place, { place, score, usernames: [username] });
+  }
+  return groups;
 }
 
 // ── Периоды ──
@@ -163,9 +175,12 @@ function who(username: string, mention: boolean) {
 }
 
 function formatTop(entries: RankedEntry[], topN: number, mention: boolean): string {
-  const top = entries.filter((e) => e.place <= topN);
-  return top
-    .map((e) => `${e.place <= 3 ? MEDALS[e.place - 1] : `${e.place}.`} ${who(e.username, mention)} — ${e.score}`)
+  return [...groupTopPlaces(entries, topN).values()]
+    .map(({ place, score, usernames }) => {
+      const label = MEDALS[place - 1] ?? `${place}.`;
+      const names = usernames.map((username) => who(username, mention)).join(', ');
+      return `${label} ${names} — ${score}`;
+    })
     .join('\n');
 }
 

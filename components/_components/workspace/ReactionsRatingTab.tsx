@@ -38,6 +38,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
+import { groupTopPlaces } from '@/lib/reactions/core'
 
 // ── Типы ответа API ──
 
@@ -454,17 +455,19 @@ function BoardView({ leaderboard, loading }: { leaderboard: Leaderboard; loading
 
 function Podium({ entries }: { entries: Entry[] }) {
   // Порядок на пьедестале: 2 — 1 — 3
-  const top = entries.slice(0, 3)
-  const order = [top[1], top[0], top[2]]
+  const groups = groupTopPlaces(entries, 3)
+  const order = [2, 1, 3].map((place) => groups.get(place))
   const heights = ['h-16', 'h-24', 'h-12']
   return (
     <div className="rounded-lg border bg-card px-4 pb-0 pt-5">
       <div className="mx-auto grid max-w-lg grid-cols-3 items-end gap-3">
         {order.map((e, i) =>
           e ? (
-            <div key={e.username} className="flex min-w-0 flex-col items-center">
-              <div className="mb-0.5 text-xl">{MEDAL[e.place - 1] ?? '🏅'}</div>
-              <div className="max-w-full truncate text-sm font-semibold">@{e.username}</div>
+            <div key={e.place} className="flex min-w-0 flex-col items-center">
+              <div className="mb-0.5 text-xl">{MEDAL[e.place - 1]}</div>
+              <ul className="w-full text-center text-sm font-semibold">
+                {e.usernames.map((username) => <li key={username} className="break-all">@{username}</li>)}
+              </ul>
               <div className="mb-2 text-xs tabular-nums text-muted-foreground">{e.score} баллов</div>
               <div
                 className={cn(
@@ -1073,7 +1076,7 @@ function SettingsView({
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Мест в посте" htmlFor="rr-top" hint="От 3 до 50">
+          <Field label="Мест в посте" htmlFor="rr-top" hint="От 3 до 50. При равном счёте в пост попадут все, кто делит место.">
             <Input
               id="rr-top"
               type="number"

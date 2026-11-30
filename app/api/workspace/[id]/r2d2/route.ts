@@ -1,3 +1,4 @@
+import jwt from 'jsonwebtoken';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/api-auth';
@@ -77,6 +78,45 @@ export async function POST(
     const action = typeof body.action === 'string' ? body.action : '';
 
     switch (action) {
+      case 'list_rooms': {
+        const rooms = await rc.getChannels(authToken, rcAdminId);
+        return NextResponse.json({ rooms: rooms.filter(r => r.t === 'c' || r.t === 'p').map(r => ({ id: r._id, name: r.name, type: r.t })) });
+      }
+      case 'room_members':
+      case 'remove_selected_members': {
+        const secret = process.env.JWT_SECRET;
+        if (!secret) return NextResponse.json({ error: 'Не настроен JWT_SECRET' }, { status: 503 });
+        const rooms = await rc.getChannels(authToken, rcAdminId);
+        const room = rooms.find(r => r._id === body.roomId && (r.t === 'c' || r.t === 'p'));
+        if (!room) return NextResponse.json({ error: 'Канал недоступен' }, { status: 404 });
+        const roomType = room.t === 'p' ? 'p' : 'c';
+        if (action === 'room_members') {
+          const members = await rc.listRoomMembers(authToken, rcAdminId, room._id, roomType);
+          const snapshot = jwt.sign({ workspaceId, appUserId: user.id, actorId: rcAdminId, roomId: room._id, memberIds: members.map(m => m._id) }, secret, { algorithm: 'HS256', expiresIn: '30m', audience: 'r2d2-members' });
+          return NextResponse.json({ members, protectedIds: [rcAdminId], snapshot });
+        }
+        let snapshot;
+        try {
+          snapshot = jwt.verify(body.snapshot, secret, { algorithms: ['HS256'], audience: 'r2d2-members' }) as jwt.JwtPayload;
+        } catch {
+          return NextResponse.json({ error: 'Список устарел. Загрузите участников заново' }, { status: 409 });
+        }
+        const ids: unknown = body.removeIds;
+        if (snapshot.workspaceId !== workspaceId || snapshot.appUserId !== user.id || snapshot.actorId !== rcAdminId || snapshot.roomId !== room._id ||
+            !Array.isArray(ids) || ids.length === 0 || ids.length > 20 || new Set(ids).size !== ids.length ||
+            ids.some(id => typeof id !== 'string' || id === rcAdminId || !snapshot.memberIds.includes(id))) {
+          return NextResponse.json({ error: 'Некорректный список исключения' }, { status: 400 });
+        }
+        // Only explicitly confirmed IDs from the loaded snapshot can be removed; new members are never targeted.
+        const results = [];
+        for (const id of ids as string[]) {
+          const result = await rc.kickFromRoom(authToken, rcAdminId, room._id, roomType, id);
+          results.push({ id, ok: result.success, error: result.error });
+        }
+        await logR2(workspaceId, user.id, 'remove_selected_members', { roomId: room._id, results });
+        return NextResponse.json({ results });
+      }
+
       case 'lost_users': {
         const users = await rc.listAllUsers(authToken, rcAdminId);
         const lost = users.filter((u) => {

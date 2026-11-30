@@ -84,7 +84,7 @@ describe('rankEntries', () => {
       { username: 'maria', score: 74 },
       { username: 'zero', score: 0 },
     ]);
-    expect(r.map((e) => [e.username, e.place])).toEqual([['anna', 1], ['ivan', 1], ['maria', 3]]);
+    expect(r.map((e) => [e.username, e.place])).toEqual([['anna', 1], ['ivan', 1], ['maria', 2]]);
   });
 });
 
@@ -143,6 +143,32 @@ describe('тексты публикаций', () => {
     expect(text).toContain('Итоги месяца: сентябрь 2026');
     expect(text).toContain('Победители месяца — @anna и @ivan!');
     expect(text).toContain('*87* сообщений с реакцией');
+    expect(text).toContain('🥇 *anna*, *ivan* — 87');
+    expect(text).not.toMatch(/[🥈🥉]/u);
+  });
+
+  it('топ-3 включает всех с одинаковым счётом и выводит одну строку на место', () => {
+    const tied = rankEntries([
+      { username: 'first', score: 21 },
+      { username: 'c', score: 20 },
+      { username: 'b', score: 20 },
+      { username: 'a', score: 20 },
+      { username: 'e', score: 18 },
+      { username: 'd', score: 18 },
+      { username: 'fourth', score: 17 },
+    ]);
+    const options = { entries: tied, topN: 3, mention: true };
+    const weekly = formatWeeklyPost({
+      ...options, tz: TZ, totalMessages: 21,
+      from: new Date('2026-11-23T00:00:00Z'), to: new Date('2026-11-29T00:00:00Z'),
+    });
+    const monthly = { ...options, period: '2026-11' };
+    for (const text of [weekly, formatMonthlyPost(monthly), formatMonthlyPost({ ...monthly, interim: true })]) {
+      expect(text.split('\n').filter((line) => /^[🥇🥈🥉]/u.test(line))).toEqual([
+        '🥇 @first — 21', '🥈 @a, @b, @c — 20', '🥉 @d, @e — 18',
+      ]);
+      expect(text).not.toContain('@fourth');
+    }
   });
 
   it('промежуточный рейтинг не объявляет победителя', () => {

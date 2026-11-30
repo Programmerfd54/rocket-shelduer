@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback, useMemo } from 'react'
+import { ChannelCleanup } from './ChannelCleanup'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -333,6 +334,7 @@ export function R2D2TabPanel({
     <button
       key={mode}
       type="button"
+      disabled={busy}
       role="radio"
       aria-checked={authMode === mode}
       onClick={() => setAuthMode(mode)}
@@ -357,13 +359,13 @@ export function R2D2TabPanel({
 
   return (
     <div className={cn('space-y-6', variant === 'embedded' && 'space-y-4')}>
-      <div className="space-y-1">
+      <div className="space-y-2 border-b pb-5">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-base font-semibold tracking-tight">R2D2</h2>
+          <h2 className="text-xl font-semibold tracking-tight">R2D2</h2>
           <Badge variant="muted">Rocket.Chat API</Badge>
         </div>
         <p className="text-sm text-muted-foreground">
-          Массовые операции через API Rocket.Chat. Каждый блок ниже — отдельная операция со своими полями. Сначала выберите, как авторизоваться.
+          Участники, каналы и учётные записи. Выберите подключение, затем нужную операцию.
         </p>
       </div>
 
@@ -371,13 +373,14 @@ export function R2D2TabPanel({
         <div className="space-y-4">
           <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Способ входа в Rocket.Chat">
             {authOption('workspace', 'Подключение пространства', 'Токен из вашего сохранённого входа в RC. Пароль админа на сервер не отправляется.')}
-            {authOption('admin', 'Администратор RC', 'Логин и пароль администратора — полные права API, как во вкладке «Состояние входа».')}
+            {authOption('admin', 'Администратор RC', 'Логин и пароль администратора. Доступные действия зависят от его прав в Rocket.Chat.')}
           </div>
 
           {authMode === 'admin' && (
             <div className="grid gap-3 border-t pt-4 sm:grid-cols-2">
               <Field label="Логин" htmlFor="r2-admin-username" error={authTouched && !adminUsername.trim() ? 'Укажите логин администратора' : undefined}>
                 <Input
+                  disabled={busy}
                   id="r2-admin-username"
                   value={adminUsername}
                   onChange={(e) => setAdminUsername(e.target.value)}
@@ -389,6 +392,7 @@ export function R2D2TabPanel({
               </Field>
               <Field label="Пароль" htmlFor="r2-admin-password" error={authTouched && !adminPassword ? 'Укажите пароль администратора' : undefined}>
                 <Input
+                  disabled={busy}
                   id="r2-admin-password"
                   type="password"
                   value={adminPassword}
@@ -399,6 +403,7 @@ export function R2D2TabPanel({
               </Field>
               <Field label="Код 2FA" htmlFor="r2-admin-totp" hint="Если включён на аккаунте" className="sm:col-span-2">
                 <Input
+                  disabled={busy}
                   id="r2-admin-totp"
                   inputMode="numeric"
                   value={totpCode}
@@ -412,6 +417,11 @@ export function R2D2TabPanel({
         </div>
       </Section>
 
+      <ChannelCleanup key={`${workspaceId}:${authMode}:${adminUsername}:${adminPassword}:${totpCode}`} run={run} busy={busy} />
+
+      <details className="group rounded-lg border bg-card">
+        <summary className="px-4 py-4 text-sm font-semibold">Диагностика пользователей <span className="ml-2 font-normal text-muted-foreground">Входы и проверка логинов</span></summary>
+        <div className="space-y-6 border-t p-4">
       <Section
         title="Пользователи без входа"
         description="Аккаунты, у которых в Rocket.Chat нет даты последнего входа (lastLogin)."
@@ -475,6 +485,11 @@ export function R2D2TabPanel({
         </div>
       </Section>
 
+        </div>
+      </details>
+      <details className="rounded-lg border bg-card">
+        <summary className="px-4 py-4 text-sm font-semibold">Управление учётными записями <span className="ml-2 font-normal text-muted-foreground">Создание и активация</span></summary>
+        <div className="space-y-6 border-t p-4">
       <Section
         title="Добавление пользователей"
         description={`Для каждого логина создаётся пользователь: почта — логин${EMAIL_DOMAIN_PREVIEW}, пароль — логин, при первом входе потребуется сменить пароль. До ${MAX_CREATE_USERS} за запрос.`}
@@ -568,6 +583,11 @@ export function R2D2TabPanel({
         </div>
       </Section>
 
+        </div>
+      </details>
+      <details className="rounded-lg border bg-card">
+        <summary className="px-4 py-4 text-sm font-semibold">Операции по списку логинов <span className="ml-2 font-normal text-muted-foreground">Добавить или исключить</span></summary>
+        <div className="border-t p-4">
       <Section
         title="Состав канала"
         description="Укажите канал без символа # и логины пользователей Rocket.Chat. Операции выполняются через API от имени выбранного выше способа входа."
@@ -621,6 +641,9 @@ export function R2D2TabPanel({
           </div>
         </div>
       </Section>
+
+        </div>
+      </details>
 
       {batchResult && batchResult.length > 0 && batchSummary && (
         <Section

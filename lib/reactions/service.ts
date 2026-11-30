@@ -253,7 +253,8 @@ export async function getLeaderboard(workspaceId: string, settings: ReactionRati
   });
 
   if (final) {
-    const entries = (Array.isArray(final.entries) ? final.entries : []) as RankedEntry[];
+    // Старые итоги хранят места с пропусками. Баллы за закрытый месяц уже зафиксированы.
+    const entries = rankEntries((Array.isArray(final.entries) ? final.entries : []) as RankedEntry[]);
     return {
       period,
       label: periodLabel(period),
