@@ -8,6 +8,7 @@
 import { addDays, format } from 'date-fns';
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import { ru } from 'date-fns/locale';
+import { pluralRu } from '@/lib/message-queue';
 
 export const DEFAULT_TIMEZONE = 'Europe/Moscow';
 
@@ -173,13 +174,20 @@ function who(username: string, mention: boolean) {
 }
 
 function formatTop(entries: RankedEntry[], topN: number, mention: boolean): string {
+  const medals = ['🥇 ', '🥈 ', '🥉 '];
   const groups = groupTopPlaces(entries, topN);
   const lastPlace = Math.max(Math.min(3, topN), groups.size);
   const lines: string[] = [];
   for (let place = 1; place <= lastPlace; place++) {
     const group = groups.get(place);
-    const names = group ? group.usernames.map((username) => who(username, mention)).join(', ') : 'Нет участников';
-    lines.push(`${names} — ${place} место`);
+    if (!group) {
+      lines.push(`Нет участников — ${place} место`);
+      continue;
+    }
+    const names = group.usernames.map((username) => who(username, mention)).join(', ');
+    const reactions = pluralRu(group.score, ['реакция', 'реакции', 'реакций']);
+    const each = group.usernames.length > 1 ? ' у каждого' : '';
+    lines.push(`${medals[place - 1] ?? ''}${names} — ${place} место · ${group.score} ${reactions}${each}`);
   }
   return lines.join('\n');
 }

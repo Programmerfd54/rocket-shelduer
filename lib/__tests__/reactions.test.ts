@@ -127,8 +127,8 @@ describe('тексты публикаций', () => {
       topN: 3,
       mention: false,
     });
-    expect(text).toContain('*anna* — 1 место');
-    expect(text).toContain('*maria* — 3 место');
+    expect(text).toContain('🥇 *anna* — 1 место · 23 реакции');
+    expect(text).toContain('🥉 *maria* — 3 место · 17 реакций');
     expect(text).not.toContain('oleg');
     expect(text).toContain('*247* сообщений');
     expect(text).toContain('14 сентября — 20 сентября');
@@ -143,7 +143,7 @@ describe('тексты публикаций', () => {
     expect(text).toContain('Итоги месяца: сентябрь 2026');
     expect(text).toContain('Победители месяца — @anna и @ivan!');
     expect(text).toContain('*87* сообщений с реакцией');
-    expect(text).toContain('*anna*, *ivan* — 1 место\nНет участников — 2 место\nНет участников — 3 место');
+    expect(text).toContain('🥇 *anna*, *ivan* — 1 место · 87 реакций у каждого\nНет участников — 2 место\nНет участников — 3 место');
   });
 
   it('топ-3 включает всех с одинаковым счётом и выводит одну строку на место', () => {
@@ -163,8 +163,10 @@ describe('тексты публикаций', () => {
     });
     const monthly = { ...options, period: '2026-11' };
     for (const text of [weekly, formatMonthlyPost(monthly), formatMonthlyPost({ ...monthly, interim: true })]) {
-      expect(text.split('\n').filter((line) => line.endsWith(' место'))).toEqual([
-        '@first — 1 место', '@a, @b, @c — 2 место', '@d, @e — 3 место',
+      expect(text.split('\n').filter((line) => line.includes(' место · '))).toEqual([
+        '🥇 @first — 1 место · 21 реакция',
+        '🥈 @a, @b, @c — 2 место · 20 реакций у каждого',
+        '🥉 @d, @e — 3 место · 18 реакций у каждого',
       ]);
       expect(text).not.toContain('@fourth');
     }
